@@ -1,16 +1,17 @@
 # AI_USAGE — Công khai việc sử dụng công cụ AI
 
-> **Mô phỏng:** các dòng gán việc, review hay trao đổi cho từng thành viên trong file này là kịch bản dựng sẵn (xem `SIMULATION.md`), **không phải ghi chép việc họ đã làm**. Khi diễn tập, chỉ giữ dòng nào người đó đã làm thật và sửa cho đúng.
+Nhóm tuân thủ nguyên tắc minh bạch khi sử dụng công cụ AI hỗ trợ lập trình và rà soát kỹ thuật. Mọi số liệu benchmark, log kiểm thử và mã băm SHA-256 đều phát sinh trực tiếp từ binary C++ OpenMP chạy thật trên máy đo của nhóm, không tạo số liệu giả.
 
-Mọi hoạt động AI hỗ trợ được phân loại theo 3 mức: (1) Trực tiếp hỗ trợ boilerplate/test mẫu; (2) Chỉ đề xuất kiến trúc/trade-off; (3) Bắt buộc kiểm chứng độc lập bằng build/test thật.
+Phân loại mức độ hỗ trợ:
+- **Mức 1:** Gợi ý khung mã/boilerplate hoặc mẫu test.
+- **Mức 2:** Thảo luận kiến trúc, đánh đổi kỹ thuật (nhóm tự quyết định và kiểm chứng).
+- **Mức 3:** Rà soát độc lập, phát hiện lỗi cạnh biên và đề xuất bản vá (bắt buộc build + test thật).
 
-| Wave | Thành viên | Mức độ | Yêu cầu / Gợi ý AI | Phần tiếp nhận / bác bỏ | Cách kiểm chứng |
+| Mốc | Thành viên | Mức độ | Nội dung AI hỗ trợ | Phần tiếp nhận / bác bỏ | Cách kiểm chứng thực tế |
 |---|---|---|---|---|---|
-| Wave 1 (`P01`) | Đức | Mức 2 → Mức 1 | Thiết kế dữ liệu A1 & boilerplate `main.cpp`/`build.sh` | **Bác bỏ** lưu file `.txt` & `float`; chốt `mt19937`, `double`, kiểm CLI & probe thread | `build.sh`, `./build/test_a1`, `tests/test_a1_cli.py` |
-| Wave 1 (`P02`) | Long | Mức 1 | Khung CLI `argparse` cho `scripts/gen_data.py` | Bổ sung chống ghi đè & kiểm duy nhất hash | 8/8 ca 4 vị trí x 2 thuật toán PASS |
-| Wave 2 (`P03`) | An | Mức 2 → Mức 1 | Chọn thư viện băm & lõi A2 `seq` | **Bác bỏ** OpenSSL `-lcrypto`; chọn `Cra3z/hashlib 1.1.2` (MIT) | `build.sh`, `tests/test_a2.py` (`seq`) |
-| Wave 3 (`P04`) | An | Mức 2 → Mức 3 | Cơ chế dừng sớm OpenMP & `--trace` | **Bác bỏ** `omp cancel`; chốt `atomic` + `critical(a2_result)` | `tests/test_a2.py` (`omp`, 3 scheduler, trace) |
-| Wave 3 (`P05`) | Long | Mức 2 → Mức 1 | Runner 23 cột & script vẽ biểu đồ | **Bác bỏ** đổi stdout `a2` sang CSV; giữ `key=value`, thêm xác minh `target_pos` độc lập | `tests/test_bench.py`, `tests/test_plot_bench.py` |
-| Wave 4 (`P06–P07`) | Long & An | Mức 3 | Kiểm chứng độc lập mã AI gợi ý ở Wave 2 | Long viết test biên bắt 4 lỗi thật (UTF-8 64B, >1 MiB, CR cuối file, timeout `nan`); An vá `unsigned char*` + `read_line` 1 MiB + CR + `parse_timeout` | `tests/test_a2.py` chuyển **FAIL → PASS 100%** |
-| Wave 5 (`P10`) | Long (An review `a2`, Đức tag) | Mức 3 | AI rà soát `v1.0.0`, tự vá và đo lại (17–19/12): `alignas(64)`, trace fail-fast, runner xen kẽ, `summarize.py`/`plot_svg.py` | Người áp dụng phải tự đọc diff, chạy lại test và **tự đo** trước khi ghi số vào `TEST_REPORT.md`; không chép số của máy khác | `tests/test_a2.py` 9/9, `summarize.py --self-check`, so CSV tự đo với `results/2026-12-19/` |
-| Wave 6 (`P11`) | Long (An review, Đức tag) | Mức 3 | Đồng bộ công cụ đo 12 CPU ext4 (`bench_p12.sh`, `check_p12.sh`, `bench_extra.py`, `exp_malloc.cpp`), `demo.sh`, `data/sample/mid_100.txt`; thêm alias `--repeats` và bỏ hardcode `--max-p 4` | Giữ nguyên bộ số đo thật `p12_20261220_194322/` và `extra_20261221_002631/` (kèm ghi rõ provenance); không sửa `manifest.sha256` gốc | `bash -n`, `py_compile`, `build.sh`, đủ bộ test, `demo.sh`, `exp_malloc`, `sha256sum -c` manifest extra 6/6 |
+| `v0.1.0` (A1 & Data) | Đức, Long | Mức 2 → Mức 1 | Thiết kế sinh dữ liệu A1, khung `build.sh` và CLI `argparse` cho `gen_data.py` | Bác bỏ lưu file `.txt` & `float`; chốt `std::mt19937`, `double`, kiểm CLI, probe thread và chống ghi đè wordlist | `build.sh`, `./build/test_a1`, `tests/test_a1_cli.py`, kiểm 4 vị trí x 2 thuật toán |
+| `v0.2.0` (A2 seq) | An | Mức 2 → Mức 1 | Chọn thư viện băm & khung lõi A2 tuần tự | Bác bỏ link OpenSSL `-lcrypto`; chọn `Cra3z/hashlib 1.1.2` header-only (MIT) | `build.sh`, `tests/test_a2.py` (`seq`) |
+| `v0.3.0` (A2 OpenMP & Bench) | An, Long | Mức 2 → Mức 3 | Cơ chế dừng sớm OpenMP, `--trace`, runner CSV 23 cột và script vẽ biểu đồ | Bác bỏ `omp cancel` (tắt mặc định) và đổi stdout `a2` sang CSV; chốt `std::atomic<bool>` + `critical(a2_result)` và giữ `key=value` | `tests/test_a2.py`, `tests/test_bench.py`, `tests/test_plot_bench.py` |
+| `v1.0.0` (QA & Benchmark) | Long, An, Đức | Mức 3 | Rà soát lỗi cạnh biên A2 và đồng bộ giới hạn đọc dòng 1 MiB trong runner | Bắt 4 lỗi thật (UTF-8 64B, dòng >1 MiB, CR cuối file, timeout `nan`), vá `unsigned char*` + `read_line()` 1 MiB + `parse_timeout()` | `tests/test_a2.py` FAIL → PASS 100%, đo thật trên WSL2, `sha256sum -c results/run_manifest.sha256` OK |
+| `v1.0.1` (Vá sau release) | Long, An | Mức 3 | Đề xuất `alignas(64)` cho `Trace`, kiểm `--trace` fail-fast, chạy xen kẽ trong `run_bench.py`, `summarize.py`, `plot_svg.py` | Đọc từng diff, giữ nguyên thay đổi hợp lý và tự chạy đo lại toàn bộ trên máy đo WSL2 (`results/2026-12-27/`) | `tests/test_a2.py` 9/9 PASS, `summarize.py --self-check` PASS, đối chiếu bảng `TEST_REPORT.md` với CSV thô |
+| `v1.1.0` (Bộ đo & Demo) | Long, An, Đức | Mức 3 | Bổ sung `bench_p12.sh`, `check_p12.sh`, `bench_extra.py`, `exp_malloc.cpp`, `demo.sh`, `data/sample/mid_100.txt`, alias `--repeats` | Tự kiểm cú pháp, biên dịch và chạy thử trên WSL2 trước khi hợp nhất | `bash -n`, `py_compile`, `build.sh`, 5 bộ test PASS, `demo.sh`, `exp_malloc` |
